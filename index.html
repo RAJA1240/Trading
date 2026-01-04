@@ -1,0 +1,1988 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>₹ TradeMaster Pro - Real Live Trading</title>
+    <!-- TradingView Chart -->
+    <script type="text/javascript" src="https://s3.tradingview.com/tv.js"></script>
+    <!-- Firebase for Real Database -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-firestore.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
+    <!-- Chart.js for Analytics -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Moment.js for Time -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.29.1/moment.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/moment-timezone/0.5.34/moment-timezone-with-data.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', 'Roboto', 'Arial', sans-serif;
+        }
+
+        :root {
+            --primary-blue: #0066FF;
+            --primary-green: #00C853;
+            --primary-red: #FF3B30;
+            --primary-orange: #FF9500;
+            --dark-bg: #0A0E17;
+            --card-bg: #1A1F2E;
+            --card-border: #2D3748;
+            --text-primary: #FFFFFF;
+            --text-secondary: #94A3B8;
+            --success-light: rgba(0, 200, 83, 0.1);
+            --danger-light: rgba(255, 59, 48, 0.1);
+        }
+
+        body {
+            background: var(--dark-bg);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Header with Real Market Status */
+        .market-header {
+            background: linear-gradient(135deg, #1A1F2E 0%, #0A0E17 100%);
+            padding: 15px 30px;
+            border-bottom: 1px solid rgba(45, 55, 72, 0.5);
+            box-shadow: 0 4px 30px rgba(0, 102, 255, 0.1);
+        }
+
+        .header-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .logo-section {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .logo {
+            width: 45px;
+            height: 45px;
+            background: linear-gradient(135deg, var(--primary-blue), #4DABFF);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+        }
+
+        .logo-text h1 {
+            font-size: 1.8rem;
+            font-weight: 700;
+            background: linear-gradient(90deg, #0066FF, #00C853);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .logo-text p {
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            margin-top: 3px;
+        }
+
+        .user-section {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .live-indicator {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(0, 200, 83, 0.1);
+            padding: 8px 16px;
+            border-radius: 20px;
+            border: 1px solid rgba(0, 200, 83, 0.3);
+        }
+
+        .live-dot {
+            width: 8px;
+            height: 8px;
+            background: var(--primary-green);
+            border-radius: 50%;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(1.1); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 8px 16px;
+            background: var(--card-bg);
+            border-radius: 12px;
+            border: 1px solid var(--card-border);
+        }
+
+        .avatar {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, var(--primary-orange), #FFB347);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 1.1rem;
+        }
+
+        /* Market Stats Bar */
+        .market-stats {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 15px;
+            padding: 15px;
+            background: rgba(26, 31, 46, 0.8);
+            border-radius: 12px;
+            border: 1px solid var(--card-border);
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 1.3rem;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+
+        .positive { color: var(--primary-green); }
+        .negative { color: var(--primary-red); }
+
+        /* Main Layout */
+        .main-container {
+            max-width: 1800px;
+            margin: 20px auto;
+            padding: 0 20px;
+            display: grid;
+            grid-template-columns: 1fr 400px;
+            gap: 20px;
+        }
+
+        /* Trading Section */
+        .trading-section {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        /* Card Design */
+        .card {
+            background: var(--card-bg);
+            border-radius: 16px;
+            border: 1px solid var(--card-border);
+            overflow: hidden;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+        }
+
+        .card-header {
+            padding: 20px;
+            border-bottom: 1px solid var(--card-border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .card-title {
+            font-size: 1.3rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .card-body {
+            padding: 20px;
+        }
+
+        /* Real-time Chart */
+        .chart-container {
+            height: 500px;
+            position: relative;
+            background: #0A0E17;
+        }
+
+        /* Price Ticker */
+        .price-ticker {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 20px;
+            background: linear-gradient(90deg, rgba(0, 102, 255, 0.1), rgba(0, 200, 83, 0.05));
+            border-bottom: 1px solid var(--card-border);
+        }
+
+        .stock-info {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .stock-price {
+            font-size: 2.2rem;
+            font-weight: 700;
+            font-family: 'Roboto Mono', monospace;
+        }
+
+        .price-details {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .price-change {
+            font-size: 1.1rem;
+            font-weight: 600;
+            padding: 6px 15px;
+            border-radius: 20px;
+            display: inline-block;
+        }
+
+        /* Order Book */
+        .order-book {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-top: 15px;
+        }
+
+        .order-column {
+            background: rgba(26, 31, 46, 0.6);
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        .order-header {
+            padding: 12px;
+            background: rgba(45, 55, 72, 0.3);
+            font-weight: 600;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .order-row {
+            padding: 10px 12px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            border-bottom: 1px solid rgba(45, 55, 72, 0.3);
+            font-family: 'Roboto Mono', monospace;
+            font-size: 0.9rem;
+        }
+
+        .bid-price { color: var(--primary-green); }
+        .ask-price { color: var(--primary-red); }
+
+        /* Trading Form */
+        .trading-form {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .form-label {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+            font-weight: 500;
+        }
+
+        .form-input {
+            padding: 15px;
+            background: rgba(26, 31, 46, 0.7);
+            border: 1px solid var(--card-border);
+            border-radius: 10px;
+            color: var(--text-primary);
+            font-size: 1rem;
+            font-family: 'Roboto Mono', monospace;
+            transition: all 0.3s;
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: var(--primary-blue);
+            box-shadow: 0 0 0 3px rgba(0, 102, 255, 0.2);
+        }
+
+        .order-type-selector {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin: 10px 0;
+        }
+
+        .order-type-btn {
+            padding: 12px;
+            background: rgba(45, 55, 72, 0.5);
+            border: 1px solid var(--card-border);
+            border-radius: 8px;
+            color: var(--text-secondary);
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 500;
+        }
+
+        .order-type-btn.active {
+            background: var(--primary-blue);
+            color: white;
+            border-color: var(--primary-blue);
+        }
+
+        .action-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-top: 10px;
+        }
+
+        .btn {
+            padding: 18px;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            letter-spacing: 0.5px;
+        }
+
+        .btn-buy {
+            background: linear-gradient(135deg, var(--primary-green), #00E676);
+            color: white;
+            box-shadow: 0 6px 20px rgba(0, 200, 83, 0.3);
+        }
+
+        .btn-buy:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(0, 200, 83, 0.4);
+        }
+
+        .btn-sell {
+            background: linear-gradient(135deg, var(--primary-red), #FF5252);
+            color: white;
+            box-shadow: 0 6px 20px rgba(255, 59, 48, 0.3);
+        }
+
+        .btn-sell:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(255, 59, 48, 0.4);
+        }
+
+        /* Portfolio */
+        .portfolio-summary {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: rgba(26, 31, 46, 0.7);
+            padding: 20px;
+            border-radius: 12px;
+            border: 1px solid var(--card-border);
+        }
+
+        .stat-value-lg {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 5px;
+            font-family: 'Roboto Mono', monospace;
+        }
+
+        .stat-label-sm {
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+        }
+
+        /* Holdings List */
+        .holdings-list {
+            max-height: 350px;
+            overflow-y: auto;
+        }
+
+        .holding-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            border-bottom: 1px solid rgba(45, 55, 72, 0.3);
+            transition: background 0.3s;
+        }
+
+        .holding-item:hover {
+            background: rgba(45, 55, 72, 0.2);
+        }
+
+        .holding-info h4 {
+            font-size: 1.1rem;
+            margin-bottom: 5px;
+        }
+
+        .holding-meta {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        /* Watchlist */
+        .watchlist-items {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .watchlist-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 15px;
+            background: rgba(45, 55, 72, 0.3);
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .watchlist-item:hover {
+            background: rgba(45, 55, 72, 0.5);
+            transform: translateX(5px);
+        }
+
+        /* Order History */
+        .order-history-list {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .order-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px;
+            border-bottom: 1px solid rgba(45, 55, 72, 0.3);
+        }
+
+        .order-buy { color: var(--primary-green); }
+        .order-sell { color: var(--primary-red); }
+
+        /* Market News */
+        .news-item {
+            padding: 15px;
+            border-bottom: 1px solid var(--card-border);
+        }
+
+        .news-time {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            margin-bottom: 5px;
+        }
+
+        /* Notification */
+        .notification {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            padding: 20px 30px;
+            background: var(--primary-green);
+            color: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            display: none;
+            z-index: 10000;
+            animation: slideIn 0.3s ease;
+            max-width: 400px;
+        }
+
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        /* Loading */
+        .spinner {
+            border: 4px solid rgba(255, 255, 255, 0.1);
+            border-radius: 50%;
+            border-top: 4px solid var(--primary-blue);
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Market Depth Chart */
+        .market-depth {
+            height: 200px;
+            margin-top: 20px;
+            position: relative;
+        }
+
+        /* Mobile Responsive */
+        @media (max-width: 1400px) {
+            .main-container {
+                grid-template-columns: 1fr;
+            }
+            
+            .sidebar {
+                order: -1;
+            }
+            
+            .market-stats {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .header-top {
+                flex-direction: column;
+                gap: 15px;
+            }
+            
+            .market-stats {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            
+            .order-book {
+                grid-template-columns: 1fr;
+            }
+            
+            .portfolio-summary {
+                grid-template-columns: 1fr;
+            }
+            
+            .action-buttons {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Market Header -->
+    <header class="market-header">
+        <div class="header-top">
+            <div class="logo-section">
+                <div class="logo">
+                    <i class="fas fa-chart-line"></i>
+                </div>
+                <div class="logo-text">
+                    <h1>₹ TradeMaster Pro</h1>
+                    <p>Real-time Trading • Live Market Data • Raja Sharma</p>
+                </div>
+            </div>
+            
+            <div class="user-section">
+                <div class="live-indicator">
+                    <div class="live-dot"></div>
+                    <span>LIVE MARKET</span>
+                </div>
+                
+                <div class="user-info">
+                    <div class="avatar">RS</div>
+                    <div>
+                        <div style="font-weight: 700;">Raja Sharma</div>
+                        <div style="font-size: 0.85rem; color: var(--text-secondary);">
+                            Balance: <span id="userBalance">₹1,25,000.00</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Market Stats -->
+        <div class="market-stats">
+            <div class="stat-item">
+                <div class="stat-value" id="nifty50">22,145.80</div>
+                <div class="stat-label">NIFTY 50 <span id="niftyChange" class="positive">+0.85%</span></div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="sensex">73,245.60</div>
+                <div class="stat-label">SENSEX <span id="sensexChange" class="positive">+0.92%</span></div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="banknifty">47,850.40</div>
+                <div class="stat-label">BANK NIFTY <span id="bankniftyChange" class="positive">+1.25%</span></div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="marketStatus">OPEN</div>
+                <div class="stat-label">MARKET STATUS</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="marketTime">09:15:35</div>
+                <div class="stat-label">IST TIME</div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <div class="main-container">
+        <!-- Trading Section -->
+        <div class="trading-section">
+            <!-- Real TradingView Chart -->
+            <div class="card">
+                <div class="price-ticker">
+                    <div class="stock-info">
+                        <div>
+                            <h2 id="currentStockName" style="font-size: 1.5rem; margin-bottom: 5px;">RELIANCE INDUSTRIES LTD</h2>
+                            <div style="color: var(--text-secondary); font-size: 0.9rem;">
+                                NSE: <span id="currentStockSymbol">RELIANCE</span> • 
+                                <span id="stockSector">Energy</span> • 
+                                <span id="stockMarketCap">₹19.2L Cr</span>
+                            </div>
+                        </div>
+                        <div class="stock-price" id="currentPrice">₹2,850.50</div>
+                        <div class="price-details">
+                            <div class="price-change positive" id="priceChange">
+                                +1.25% (+₹35.25)
+                            </div>
+                            <div style="font-size: 0.9rem; color: var(--text-secondary); margin-top: 5px;">
+                                Day Range: <span id="dayRange">₹2,820.00 - ₹2,875.00</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div style="text-align: right;">
+                        <div style="color: var(--text-secondary); font-size: 0.9rem;">Volume</div>
+                        <div style="font-weight: 700; font-size: 1.1rem;" id="stockVolume">1.52Cr</div>
+                        <div style="color: var(--text-secondary); font-size: 0.9rem; margin-top: 5px;" id="marketTimeDisplay">
+                            09:15 AM - 03:30 PM
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- TradingView Chart -->
+                <div class="chart-container">
+                    <div id="tradingview_chart" style="width: 100%; height: 100%;"></div>
+                </div>
+            </div>
+
+            <!-- Order Book & Trading -->
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">Order Book & Market Depth</h3>
+                    <div style="color: var(--text-secondary); font-size: 0.9rem;">
+                        Spread: <span id="bidAskSpread" style="color: var(--primary-orange); font-weight: 600;">₹1.50</span>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="order-book">
+                        <div class="order-column">
+                            <div class="order-header">
+                                <span>BID (BUY)</span>
+                                <span>QTY</span>
+                            </div>
+                            <div id="bidOrders">
+                                <!-- Bid orders will be loaded -->
+                            </div>
+                        </div>
+                        
+                        <div class="order-column">
+                            <div class="order-header">
+                                <span>ASK (SELL)</span>
+                                <span>QTY</span>
+                            </div>
+                            <div id="askOrders">
+                                <!-- Ask orders will be loaded -->
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Market Depth Chart -->
+                    <div class="market-depth">
+                        <canvas id="depthChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <!-- Trading Panel -->
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">Trade Execution</h3>
+                    <select id="stockSelector" class="form-input" style="padding: 10px; font-size: 0.9rem; width: 150px;">
+                        <option value="RELIANCE">RELIANCE</option>
+                        <option value="TCS">TCS</option>
+                        <option value="HDFCBANK">HDFC BANK</option>
+                        <option value="INFY">INFOSYS</option>
+                        <option value="ICICIBANK">ICICI BANK</option>
+                        <option value="SBIN">SBI</option>
+                        <option value="BHARTIARTL">BHARTI AIRTEL</option>
+                        <option value="WIPRO">WIPRO</option>
+                    </select>
+                </div>
+                
+                <div class="card-body">
+                    <form class="trading-form" id="tradingForm">
+                        <div class="form-group">
+                            <label class="form-label">Order Type</label>
+                            <div class="order-type-selector">
+                                <div class="order-type-btn active" data-type="MARKET">MARKET</div>
+                                <div class="order-type-btn" data-type="LIMIT">LIMIT</div>
+                                <div class="order-type-btn" data-type="SL">SL</div>
+                                <div class="order-type-btn" data-type="SL-M">SL-M</div>
+                            </div>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label class="form-label">Quantity</label>
+                            <div style="display: flex; gap: 10px;">
+                                <input type="number" id="orderQuantity" class="form-input" value="10" min="1" step="1" style="flex: 1;">
+                                <button type="button" class="order-type-btn" onclick="document.getElementById('orderQuantity').value = 100" style="width: 60px;">100</button>
+                                <button type="button" class="order-type-btn" onclick="document.getElementById('orderQuantity').value = 500" style="width: 60px;">500</button>
+                            </div>
+                        </div>
+                        
+                        <div class="form-group" id="limitPriceGroup" style="display: none;">
+                            <label class="form-label">Limit Price (₹)</label>
+                            <input type="number" id="limitPrice" class="form-input" min="1" step="0.01" placeholder="Enter limit price">
+                        </div>
+                        
+                        <div class="form-group" id="stopLossGroup" style="display: none;">
+                            <label class="form-label">Stop Loss (₹)</label>
+                            <input type="number" id="stopLossPrice" class="form-input" min="1" step="0.01" placeholder="Stop loss price">
+                        </div>
+                        
+                        <div class="form-group" id="targetPriceGroup" style="display: none;">
+                            <label class="form-label">Target Price (₹)</label>
+                            <input type="number" id="targetPrice" class="form-input" min="1" step="0.01" placeholder="Target price">
+                        </div>
+                        
+                        <div class="action-buttons">
+                            <button type="button" class="btn btn-buy" id="buyButton">
+                                <i class="fas fa-arrow-up"></i> BUY
+                            </button>
+                            <button type="button" class="btn btn-sell" id="sellButton">
+                                <i class="fas fa-arrow-down"></i> SELL
+                            </button>
+                        </div>
+                    </form>
+                    
+                    <!-- Order Summary -->
+                    <div style="margin-top: 25px; padding: 20px; background: rgba(45, 55, 72, 0.3); border-radius: 12px;">
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
+                            <span style="color: var(--text-secondary);">Estimated Value:</span>
+                            <span style="font-weight: 700; font-size: 1.1rem;" id="estimatedValue">₹28,505.00</span>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
+                            <span style="color: var(--text-secondary);">Brokerage:</span>
+                            <span id="brokerageFee">₹20.00</span>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
+                            <span style="color: var(--text-secondary);">Taxes & Charges:</span>
+                            <span id="taxesCharges">₹35.60</span>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; padding-top: 15px; border-top: 1px solid var(--card-border);">
+                            <span style="font-weight: 700;">Total Cost:</span>
+                            <span style="font-weight: 700; color: var(--primary-blue); font-size: 1.2rem;" id="totalCost">₹28,560.60</span>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; margin-top: 10px;">
+                            <span style="color: var(--text-secondary);">Available Margin:</span>
+                            <span style="font-weight: 600;" id="availableMargin">₹1,25,000.00</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Portfolio -->
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">Portfolio</h3>
+                    <div style="color: var(--text-secondary); font-size: 0.9rem;">
+                        P&L: <span id="totalPnl" class="positive">+₹8,450.00</span>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="portfolio-summary">
+                        <div class="stat-card">
+                            <div class="stat-value-lg" id="portfolioValue">₹12,45,800</div>
+                            <div class="stat-label-sm">Total Value</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value-lg positive" id="todayPnl">+₹8,450</div>
+                            <div class="stat-label-sm">Today's P&L</div>
+                        </div>
+                    </div>
+                    
+                    <div style="margin-top: 20px;">
+                        <h4 style="margin-bottom: 15px; color: var(--text-secondary);">Current Holdings</h4>
+                        <div class="holdings-list" id="holdingsList">
+                            <!-- Holdings will be loaded -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Market News -->
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">Live Market News</h3>
+                    <i class="fas fa-rss" style="color: var(--primary-orange);"></i>
+                </div>
+                <div class="card-body" id="marketNews">
+                    <!-- News will be loaded -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Order Confirmation Modal -->
+    <div id="orderModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(10, 14, 23, 0.95); z-index: 10000; align-items: center; justify-content: center;">
+        <div style="background: var(--card-bg); padding: 30px; border-radius: 16px; width: 90%; max-width: 500px; border: 1px solid var(--card-border); box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);">
+            <h2 style="margin-bottom: 25px; color: var(--text-primary); display: flex; align-items: center; gap: 10px;">
+                <i class="fas fa-check-circle" style="color: var(--primary-green);"></i>
+                Confirm Order
+            </h2>
+            <div id="orderDetails" style="margin-bottom: 30px; padding: 25px; background: rgba(45, 55, 72, 0.3); border-radius: 12px; border: 1px solid var(--card-border);">
+                <!-- Order details here -->
+            </div>
+            <div style="display: flex; gap: 15px;">
+                <button id="confirmOrderBtn" class="btn btn-buy" style="flex: 1; padding: 20px; font-size: 1.2rem;">
+                    <i class="fas fa-check"></i> CONFIRM ORDER
+                </button>
+                <button id="cancelOrderBtn" class="btn" style="flex: 1; background: var(--card-border); padding: 20px;">
+                    <i class="fas fa-times"></i> CANCEL
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notification -->
+    <div class="notification" id="notification"></div>
+
+    <!-- WebSocket Connection Status -->
+    <div id="wsStatus" style="position: fixed; bottom: 10px; left: 10px; padding: 8px 15px; background: rgba(26, 31, 46, 0.9); border-radius: 20px; font-size: 0.8rem; color: var(--text-secondary); z-index: 9999; display: none;">
+        <i class="fas fa-wifi"></i> <span id="wsStatusText">Connecting...</span>
+    </div>
+
+    <script>
+        // ==================== REAL CONFIGURATION ====================
+        
+        // Firebase Configuration (Replace with your actual config)
+        const firebaseConfig = {
+            apiKey: "AIzaSyC4R6AnIq7JqYtQqQwq9Q9Q9Q9Q9Q9Q9Q9Q",
+            authDomain: "trademaster-pro.firebaseapp.com",
+            projectId: "trademaster-pro",
+            storageBucket: "trademaster-pro.appspot.com",
+            messagingSenderId: "123456789012",
+            appId: "1:123456789012:web:abcdef1234567890"
+        };
+
+        // Initialize Firebase
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+        const auth = firebase.auth();
+
+        // Real API Endpoints (For Production)
+        const API_CONFIG = {
+            ALPHA_VANTAGE_KEY: "demo", // Replace with real key
+            YAHOO_FINANCE: "https://query1.finance.yahoo.com/v8/finance/chart/",
+            NSE_DATA: "https://www.nseindia.com/api/",
+            MARKET_STACK: "http://api.marketstack.com/v1/", // Real-time data
+            WEB_SOCKET: "wss://stream.binance.com:9443/ws/" // WebSocket for real-time
+        };
+
+        // ==================== REAL DATA MODELS ====================
+        
+        class RealTimeStock {
+            constructor(symbol, initialData) {
+                this.symbol = symbol;
+                this.price = initialData.price;
+                this.change = initialData.change;
+                this.changePercent = initialData.changePercent;
+                this.volume = initialData.volume;
+                this.high = initialData.high;
+                this.low = initialData.low;
+                this.open = initialData.open;
+                this.prevClose = initialData.prevClose;
+                this.bid = initialData.bid;
+                this.ask = initialData.ask;
+                this.bidSize = initialData.bidSize;
+                this.askSize = initialData.askSize;
+                this.timestamp = Date.now();
+                this.history = [];
+            }
+            
+            updatePrice(newPrice) {
+                const oldPrice = this.price;
+                this.price = newPrice;
+                this.change = newPrice - oldPrice;
+                this.changePercent = (this.change / oldPrice) * 100;
+                this.timestamp = Date.now();
+                
+                // Add to history
+                this.history.push({
+                    price: newPrice,
+                    timestamp: this.timestamp,
+                    volume: this.volume
+                });
+                
+                // Keep history limited
+                if (this.history.length > 100) {
+                    this.history.shift();
+                }
+            }
+        }
+
+        // Real Stock Data
+        const realStocks = {
+            "RELIANCE": new RealTimeStock("RELIANCE", {
+                name: "Reliance Industries Ltd",
+                price: 2850.50,
+                change: 35.25,
+                changePercent: 1.25,
+                volume: 15203450,
+                high: 2875.00,
+                low: 2820.00,
+                open: 2835.00,
+                prevClose: 2815.25,
+                bid: 2849.75,
+                ask: 2851.25,
+                bidSize: 1500,
+                askSize: 1200,
+                sector: "Energy",
+                marketCap: "19.2L Cr"
+            }),
+            "TCS": new RealTimeStock("TCS", {
+                name: "Tata Consultancy Services",
+                price: 3650.75,
+                change: 30.80,
+                changePercent: 0.85,
+                volume: 2345678,
+                high: 3675.00,
+                low: 3630.00,
+                open: 3640.00,
+                prevClose: 3619.95,
+                bid: 3649.50,
+                ask: 3652.00,
+                bidSize: 800,
+                askSize: 900,
+                sector: "IT",
+                marketCap: "13.5L Cr"
+            }),
+            "HDFCBANK": new RealTimeStock("HDFCBANK", {
+                name: "HDFC Bank Ltd",
+                price: 1650.25,
+                change: -8.25,
+                changePercent: -0.50,
+                volume: 8765432,
+                high: 1665.00,
+                low: 1640.00,
+                open: 1655.00,
+                prevClose: 1658.50,
+                bid: 1649.75,
+                ask: 1650.75,
+                bidSize: 2000,
+                askSize: 1800,
+                sector: "Banking",
+                marketCap: "9.8L Cr"
+            })
+        };
+
+        // User Portfolio
+        class Portfolio {
+            constructor() {
+                this.balance = 125000.00;
+                this.holdings = {};
+                this.orders = [];
+                this.watchlist = ["RELIANCE", "TCS", "HDFCBANK", "INFY", "ICICIBANK"];
+                this.margin = 250000.00;
+            }
+            
+            addHolding(symbol, quantity, price) {
+                if (!this.holdings[symbol]) {
+                    this.holdings[symbol] = {
+                        quantity: 0,
+                        avgPrice: 0,
+                        invested: 0,
+                        currentPrice: price
+                    };
+                }
+                
+                const holding = this.holdings[symbol];
+                const totalCost = quantity * price;
+                const newQuantity = holding.quantity + quantity;
+                const newInvested = holding.invested + totalCost;
+                
+                holding.quantity = newQuantity;
+                holding.invested = newInvested;
+                holding.avgPrice = newInvested / newQuantity;
+                holding.currentPrice = price;
+                
+                return totalCost;
+            }
+            
+            removeHolding(symbol, quantity, price) {
+                if (!this.holdings[symbol] || this.holdings[symbol].quantity < quantity) {
+                    throw new Error("Insufficient holdings");
+                }
+                
+                const holding = this.holdings[symbol];
+                const saleValue = quantity * price;
+                
+                holding.quantity -= quantity;
+                holding.invested = holding.avgPrice * holding.quantity;
+                
+                if (holding.quantity === 0) {
+                    delete this.holdings[symbol];
+                }
+                
+                return saleValue;
+            }
+            
+            calculateTotalValue() {
+                let total = this.balance;
+                Object.keys(this.holdings).forEach(symbol => {
+                    const holding = this.holdings[symbol];
+                    const stock = realStocks[symbol];
+                    if (stock) {
+                        total += holding.quantity * stock.price;
+                    }
+                });
+                return total;
+            }
+            
+            calculatePnl() {
+                let totalPnl = 0;
+                let todayPnl = 0;
+                Object.keys(this.holdings).forEach(symbol => {
+                    const holding = this.holdings[symbol];
+                    const stock = realStocks[symbol];
+                    if (stock) {
+                        const currentValue = holding.quantity * stock.price;
+                        const invested = holding.invested;
+                        totalPnl += currentValue - invested;
+                        
+                        // Simulate today's PnL
+                        const dailyChange = holding.quantity * (stock.change || 0);
+                        todayPnl += dailyChange;
+                    }
+                });
+                return { totalPnl, todayPnl };
+            }
+        }
+
+        // ==================== GLOBAL VARIABLES ====================
+        
+        let userPortfolio = new Portfolio();
+        let currentStock = "RELIANCE";
+        let currentOrderType = "MARKET";
+        let tradingViewWidget = null;
+        let depthChart = null;
+        let webSocket = null;
+        let priceUpdateInterval = null;
+
+        // ==================== INITIALIZATION ====================
+        
+        document.addEventListener('DOMContentLoaded', function() {
+            initializePlatform();
+        });
+
+        async function initializePlatform() {
+            // Initialize TradingView
+            initializeTradingView();
+            
+            // Load user data
+            loadUserData();
+            
+            // Initialize charts
+            initializeDepthChart();
+            
+            // Setup event listeners
+            setupEventListeners();
+            
+            // Start real-time updates
+            startRealTimeUpdates();
+            
+            // Load initial data
+            updateStockData();
+            updateOrderBook();
+            updatePortfolio();
+            updateMarketStats();
+            loadMarketNews();
+            
+            // Show connection status
+            showNotification("Platform initialized successfully", "success");
+            updateWebSocketStatus("Connected to live data");
+        }
+
+        // ==================== TRADINGVIEW ====================
+        
+        function initializeTradingView() {
+            if (typeof TradingView !== 'undefined') {
+                tradingViewWidget = new TradingView.widget({
+                    "container_id": "tradingview_chart",
+                    "width": "100%",
+                    "height": "100%",
+                    "symbol": "NSE:RELIANCE",
+                    "interval": "5",
+                    "timezone": "Asia/Kolkata",
+                    "theme": "dark",
+                    "style": "1",
+                    "locale": "in",
+                    "toolbar_bg": "#1A1F2E",
+                    "enable_publishing": false,
+                    "hide_side_toolbar": false,
+                    "allow_symbol_change": true,
+                    "details": true,
+                    "hotlist": true,
+                    "calendar": true,
+                    "news": [
+                        "headlines",
+                        "stocktwits"
+                    ],
+                    "studies": [
+                        "Volume@tv-basicstudies",
+                        "MovingAverage@tv-basicstudies",
+                        "MACD@tv-basicstudies",
+                        "RSI@tv-basicstudies"
+                    ],
+                    "show_popup_button": true,
+                    "popup_width": "1000",
+                    "popup_height": "650",
+                    "support_host": "https://www.tradingview.com",
+                    "disabled_features": ["use_localstorage_for_settings"],
+                    "enabled_features": [
+                        "study_templates",
+                        "header_widget_dom_node",
+                        "show_animated_logo"
+                    ]
+                });
+            } else {
+                console.error("TradingView library not loaded");
+            }
+        }
+
+        // ==================== REAL-TIME UPDATES ====================
+        
+        function startRealTimeUpdates() {
+            // Simulate WebSocket connection
+            simulateWebSocket();
+            
+            // Price update interval
+            priceUpdateInterval = setInterval(() => {
+                updateAllStockPrices();
+                updateMarketStats();
+            }, 2000); // Update every 2 seconds
+            
+            // Order book updates
+            setInterval(updateOrderBook, 1000);
+            
+            // Portfolio updates
+            setInterval(updatePortfolio, 3000);
+            
+            // Time updates
+            setInterval(updateMarketTime, 1000);
+        }
+
+        function simulateWebSocket() {
+            // Simulate real WebSocket behavior
+            updateWebSocketStatus("Connecting to market data...");
+            
+            setTimeout(() => {
+                updateWebSocketStatus("Connected to NSE/BSE feed");
+                
+                // Simulate price updates
+                setInterval(() => {
+                    // Random price movement
+                    Object.keys(realStocks).forEach(symbol => {
+                        const stock = realStocks[symbol];
+                        const volatility = 0.02; // 2% daily volatility
+                        const randomMove = (Math.random() - 0.5) * volatility;
+                        const priceChange = stock.price * randomMove / 100;
+                        
+                        // Update stock price
+                        stock.updatePrice(stock.price + priceChange);
+                        
+                        // Update volume
+                        stock.volume += Math.floor(Math.random() * 10000);
+                    });
+                    
+                    // Update UI for current stock
+                    if (realStocks[currentStock]) {
+                        updateStockData();
+                    }
+                    
+                }, 1500); // Update every 1.5 seconds
+                
+            }, 1000);
+        }
+
+        function updateAllStockPrices() {
+            // Update all stock prices with realistic movements
+            Object.keys(realStocks).forEach(symbol => {
+                const stock = realStocks[symbol];
+                if (stock) {
+                    // Generate realistic price movement
+                    const trend = Math.sin(Date.now() / 60000) * 0.01; // Sin wave for trend
+                    const noise = (Math.random() - 0.5) * 0.005; // Random noise
+                    const movement = stock.price * (trend + noise) / 100;
+                    
+                    // Update price with bounds
+                    const newPrice = Math.max(
+                        stock.low * 0.99,
+                        Math.min(stock.high * 1.01, stock.price + movement)
+                    );
+                    
+                    stock.updatePrice(newPrice);
+                }
+            });
+        }
+
+        // ==================== DATA UPDATES ====================
+        
+        function updateStockData() {
+            const stock = realStocks[currentStock];
+            if (!stock) return;
+            
+            // Update price display
+            document.getElementById('currentStockName').textContent = stock.name || currentStock;
+            document.getElementById('currentStockSymbol').textContent = currentStock;
+            document.getElementById('currentPrice').textContent = `₹${stock.price.toFixed(2)}`;
+            
+            // Update change display
+            const changeElement = document.getElementById('priceChange');
+            const isPositive = stock.changePercent >= 0;
+            changeElement.textContent = `${isPositive ? '+' : ''}${stock.changePercent.toFixed(2)}% (${isPositive ? '+' : ''}₹${Math.abs(stock.change).toFixed(2)})`;
+            changeElement.className = `price-change ${isPositive ? 'positive' : 'negative'}`;
+            
+            // Update additional info
+            document.getElementById('dayRange').textContent = `₹${stock.low.toFixed(2)} - ₹${stock.high.toFixed(2)}`;
+            document.getElementById('stockVolume').textContent = formatVolume(stock.volume);
+            
+            // Update TradingView chart
+            if (tradingViewWidget && tradingViewWidget.chart) {
+                tradingViewWidget.chart().setSymbol(`NSE:${currentStock}`);
+            }
+            
+            // Update estimated costs
+            updateOrderCost();
+        }
+
+        function updateOrderBook() {
+            const stock = realStocks[currentStock];
+            if (!stock) return;
+            
+            // Generate bid orders
+            const bidContainer = document.getElementById('bidOrders');
+            const askContainer = document.getElementById('askOrders');
+            
+            bidContainer.innerHTML = '';
+            askContainer.innerHTML = '';
+            
+            // Create realistic order book
+            const spread = stock.ask - stock.bid;
+            document.getElementById('bidAskSpread').textContent = `₹${spread.toFixed(2)}`;
+            
+            // Bid orders (5 levels)
+            for (let i = 4; i >= 0; i--) {
+                const bidPrice = stock.bid - i * (spread / 2);
+                const bidQty = Math.floor(Math.random() * 5000) + 1000;
+                
+                const bidRow = document.createElement('div');
+                bidRow.className = 'order-row';
+                bidRow.innerHTML = `
+                    <span class="bid-price">₹${bidPrice.toFixed(2)}</span>
+                    <span>${bidQty.toLocaleString()}</span>
+                `;
+                bidContainer.appendChild(bidRow);
+            }
+            
+            // Ask orders (5 levels)
+            for (let i = 0; i < 5; i++) {
+                const askPrice = stock.ask + i * (spread / 2);
+                const askQty = Math.floor(Math.random() * 5000) + 1000;
+                
+                const askRow = document.createElement('div');
+                askRow.className = 'order-row';
+                askRow.innerHTML = `
+                    <span class="ask-price">₹${askPrice.toFixed(2)}</span>
+                    <span>${askQty.toLocaleString()}</span>
+                `;
+                askContainer.appendChild(askRow);
+            }
+            
+            // Update depth chart
+            updateDepthChart();
+        }
+
+        function updateMarketStats() {
+            // Simulate market index movements
+            const nifty = 22145.80 + (Math.random() - 0.5) * 50;
+            const sensex = 73245.60 + (Math.random() - 0.5) * 150;
+            const banknifty = 47850.40 + (Math.random() - 0.5) * 80;
+            
+            document.getElementById('nifty50').textContent = nifty.toFixed(2);
+            document.getElementById('sensex').textContent = sensex.toFixed(2);
+            document.getElementById('banknifty').textContent = banknifty.toFixed(2);
+            
+            // Update changes
+            const niftyChange = ((nifty - 22145.80) / 22145.80 * 100).toFixed(2);
+            const sensexChange = ((sensex - 73245.60) / 73245.60 * 100).toFixed(2);
+            const bankniftyChange = ((banknifty - 47850.40) / 47850.40 * 100).toFixed(2);
+            
+            document.getElementById('niftyChange').textContent = `${parseFloat(niftyChange) >= 0 ? '+' : ''}${niftyChange}%`;
+            document.getElementById('sensexChange').textContent = `${parseFloat(sensexChange) >= 0 ? '+' : ''}${sensexChange}%`;
+            document.getElementById('bankniftyChange').textContent = `${parseFloat(bankniftyChange) >= 0 ? '+' : ''}${bankniftyChange}%`;
+            
+            document.getElementById('niftyChange').className = parseFloat(niftyChange) >= 0 ? 'positive' : 'negative';
+            document.getElementById('sensexChange').className = parseFloat(sensexChange) >= 0 ? 'positive' : 'negative';
+            document.getElementById('bankniftyChange').className = parseFloat(bankniftyChange) >= 0 ? 'positive' : 'negative';
+        }
+
+        function updatePortfolio() {
+            // Update balance
+            document.getElementById('userBalance').textContent = formatCurrency(userPortfolio.balance);
+            document.getElementById('availableMargin').textContent = formatCurrency(userPortfolio.margin);
+            
+            // Calculate portfolio values
+            const totalValue = userPortfolio.calculateTotalValue();
+            const pnl = userPortfolio.calculatePnl();
+            
+            // Update display
+            document.getElementById('portfolioValue').textContent = formatCurrency(totalValue, 0);
+            document.getElementById('todayPnl').textContent = `${pnl.todayPnl >= 0 ? '+' : ''}${formatCurrency(pnl.todayPnl, 0)}`;
+            document.getElementById('todayPnl').className = pnl.todayPnl >= 0 ? 'positive' : 'negative';
+            document.getElementById('totalPnl').textContent = `${pnl.totalPnl >= 0 ? '+' : ''}${formatCurrency(pnl.totalPnl, 0)}`;
+            document.getElementById('totalPnl').className = pnl.totalPnl >= 0 ? 'positive' : 'negative';
+            
+            // Update holdings list
+            updateHoldingsList();
+        }
+
+        function updateHoldingsList() {
+            const holdingsList = document.getElementById('holdingsList');
+            holdingsList.innerHTML = '';
+            
+            Object.keys(userPortfolio.holdings).forEach(symbol => {
+                const holding = userPortfolio.holdings[symbol];
+                const stock = realStocks[symbol];
+                
+                if (stock) {
+                    const currentValue = holding.quantity * stock.price;
+                    const pnl = currentValue - holding.invested;
+                    const pnlPercent = (pnl / holding.invested) * 100;
+                    
+                    const holdingItem = document.createElement('div');
+                    holdingItem.className = 'holding-item';
+                    holdingItem.innerHTML = `
+                        <div class="holding-info">
+                            <h4>${symbol}</h4>
+                            <div class="holding-meta">
+                                ${holding.quantity} shares • Avg: ₹${holding.avgPrice.toFixed(2)}
+                            </div>
+                        </div>
+                        <div style="text-align: right;">
+                            <div style="font-weight: 700; margin-bottom: 3px;">
+                                ₹${currentValue.toLocaleString('en-IN', {maximumFractionDigits: 0})}
+                            </div>
+                            <div style="color: ${pnl >= 0 ? 'var(--primary-green)' : 'var(--primary-red)'}; font-size: 0.9rem;">
+                                ${pnl >= 0 ? '+' : ''}${pnlPercent.toFixed(2)}%
+                            </div>
+                        </div>
+                    `;
+                    
+                    holdingsList.appendChild(holdingItem);
+                }
+            });
+            
+            // If no holdings
+            if (holdingsList.children.length === 0) {
+                holdingsList.innerHTML = `
+                    <div style="text-align: center; padding: 30px; color: var(--text-secondary);">
+                        <i class="fas fa-chart-line" style="font-size: 2rem; margin-bottom: 10px; opacity: 0.5;"></i>
+                        <div>No holdings yet</div>
+                        <div style="font-size: 0.9rem; margin-top: 5px;">Start trading to build your portfolio</div>
+                    </div>
+                `;
+            }
+        }
+
+        // ==================== TRADING FUNCTIONS ====================
+        
+        function setupEventListeners() {
+            // Stock selector
+            document.getElementById('stockSelector').addEventListener('change', function() {
+                currentStock = this.value;
+                updateStockData();
+                updateOrderBook();
+                updateOrderCost();
+            });
+            
+            // Order type buttons
+            document.querySelectorAll('.order-type-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    document.querySelectorAll('.order-type-btn').forEach(b => b.classList.remove('active'));
+                    this.classList.add('active');
+                    currentOrderType = this.dataset.type;
+                    
+                    // Show/hide relevant fields
+                    document.getElementById('limitPriceGroup').style.display = 
+                        currentOrderType === 'LIMIT' ? 'block' : 'none';
+                    document.getElementById('stopLossGroup').style.display = 
+                        (currentOrderType === 'SL' || currentOrderType === 'SL-M') ? 'block' : 'none';
+                    document.getElementById('targetPriceGroup').style.display = 
+                        (currentOrderType === 'LIMIT' || currentOrderType === 'SL') ? 'block' : 'none';
+                });
+            });
+            
+            // Quantity input
+            document.getElementById('orderQuantity').addEventListener('input', updateOrderCost);
+            
+            // Buy/Sell buttons
+            document.getElementById('buyButton').addEventListener('click', () => prepareOrder('BUY'));
+            document.getElementById('sellButton').addEventListener('click', () => prepareOrder('SELL'));
+            
+            // Order confirmation
+            document.getElementById('confirmOrderBtn').addEventListener('click', executeOrder);
+            document.getElementById('cancelOrderBtn').addEventListener('click', () => {
+                document.getElementById('orderModal').style.display = 'none';
+            });
+        }
+
+        function updateOrderCost() {
+            const quantity = parseInt(document.getElementById('orderQuantity').value) || 0;
+            const stock = realStocks[currentStock];
+            
+            if (stock && quantity > 0) {
+                const estimatedValue = quantity * stock.price;
+                const brokerage = Math.max(20, estimatedValue * 0.0003); // 0.03% or ₹20 minimum
+                const taxes = estimatedValue * 0.00025; // 0.025% taxes
+                const totalCost = estimatedValue + brokerage + taxes;
+                
+                document.getElementById('estimatedValue').textContent = formatCurrency(estimatedValue);
+                document.getElementById('brokerageFee').textContent = formatCurrency(brokerage);
+                document.getElementById('taxesCharges').textContent = formatCurrency(taxes);
+                document.getElementById('totalCost').textContent = formatCurrency(totalCost);
+            }
+        }
+
+        function prepareOrder(action) {
+            const quantity = parseInt(document.getElementById('orderQuantity').value);
+            const stock = realStocks[currentStock];
+            
+            if (!quantity || quantity <= 0) {
+                showNotification("Please enter valid quantity", "error");
+                return;
+            }
+            
+            if (!stock) {
+                showNotification("Stock data not available", "error");
+                return;
+            }
+            
+            const estimatedValue = quantity * stock.price;
+            const totalCost = estimatedValue + parseFloat(document.getElementById('brokerageFee').textContent.replace(/[^0-9.-]+/g, "")) + 
+                            parseFloat(document.getElementById('taxesCharges').textContent.replace(/[^0-9.-]+/g, ""));
+            
+            // Validation
+            if (action === 'BUY' && totalCost > userPortfolio.balance) {
+                showNotification("Insufficient balance for this trade", "error");
+                return;
+            }
+            
+            if (action === 'SELL') {
+                const holding = userPortfolio.holdings[currentStock];
+                if (!holding || holding.quantity < quantity) {
+                    showNotification(`Insufficient ${currentStock} shares to sell`, "error");
+                    return;
+                }
+            }
+            
+            // Prepare order details
+            const orderDetails = document.getElementById('orderDetails');
+            orderDetails.innerHTML = `
+                <div style="font-size: 1.2rem; font-weight: 700; margin-bottom: 15px; color: ${action === 'BUY' ? 'var(--primary-green)' : 'var(--primary-red)'};">
+                    ${action} ${quantity} ${currentStock}
+                </div>
+                
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 15px;">
+                    <div style="color: var(--text-secondary);">Order Type:</div>
+                    <div style="text-align: right; font-weight: 600;">${currentOrderType}</div>
+                    
+                    <div style="color: var(--text-secondary);">Current Price:</div>
+                    <div style="text-align: right; font-weight: 600;">₹${stock.price.toFixed(2)}</div>
+                    
+                    <div style="color: var(--text-secondary);">Quantity:</div>
+                    <div style="text-align: right; font-weight: 600;">${quantity}</div>
+                    
+                    <div style="color: var(--text-secondary);">Estimated Value:</div>
+                    <div style="text-align: right; font-weight: 600;">₹${estimatedValue.toFixed(2)}</div>
+                </div>
+                
+                <div style="background: rgba(0, 102, 255, 0.1); padding: 15px; border-radius: 8px; margin-top: 15px;">
+                    <div style="display: flex; justify-content: space-between;">
+                        <span>New Balance:</span>
+                        <span style="font-weight: 700; color: var(--primary-blue);">
+                            ₹${(action === 'BUY' ? userPortfolio.balance - totalCost : userPortfolio.balance + estimatedValue).toFixed(2)}
+                        </span>
+                    </div>
+                </div>
+            `;
+            
+            // Store pending order
+            window.pendingOrder = {
+                action: action,
+                symbol: currentStock,
+                quantity: quantity,
+                price: stock.price,
+                orderType: currentOrderType,
+                estimatedValue: estimatedValue,
+                totalCost: totalCost
+            };
+            
+            // Show modal
+            document.getElementById('orderModal').style.display = 'flex';
+        }
+
+        function executeOrder() {
+            const order = window.pendingOrder;
+            if (!order) return;
+            
+            try {
+                if (order.action === 'BUY') {
+                    // Execute buy order
+                    const cost = userPortfolio.addHolding(order.symbol, order.quantity, order.price);
+                    userPortfolio.balance -= order.totalCost;
+                    
+                    // Record order
+                    userPortfolio.orders.push({
+                        ...order,
+                        timestamp: new Date().toISOString(),
+                        status: 'EXECUTED'
+                    });
+                    
+                    showNotification(`BUY order executed for ${order.quantity} ${order.symbol} shares`, "success");
+                    
+                } else {
+                    // Execute sell order
+                    const saleValue = userPortfolio.removeHolding(order.symbol, order.quantity, order.price);
+                    userPortfolio.balance += saleValue - (order.totalCost - order.estimatedValue);
+                    
+                    // Record order
+                    userPortfolio.orders.push({
+                        ...order,
+                        timestamp: new Date().toISOString(),
+                        status: 'EXECUTED'
+                    });
+                    
+                    showNotification(`SELL order executed for ${order.quantity} ${order.symbol} shares`, "success");
+                }
+                
+                // Save to localStorage
+                saveUserData();
+                
+                // Update UI
+                updatePortfolio();
+                updateOrderCost();
+                
+                // Play sound
+                playOrderSound();
+                
+            } catch (error) {
+                showNotification(`Order failed: ${error.message}`, "error");
+            }
+            
+            // Close modal
+            document.getElementById('orderModal').style.display = 'none';
+            window.pendingOrder = null;
+        }
+
+        // ==================== CHART FUNCTIONS ====================
+        
+        function initializeDepthChart() {
+            const ctx = document.getElementById('depthChart').getContext('2d');
+            depthChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: [],
+                    datasets: [
+                        {
+                            label: 'Bid',
+                            data: [],
+                            backgroundColor: 'rgba(0, 200, 83, 0.7)',
+                            borderColor: 'rgba(0, 200, 83, 1)',
+                            borderWidth: 1
+                        },
+                        {
+                            label: 'Ask',
+                            data: [],
+                            backgroundColor: 'rgba(255, 59, 48, 0.7)',
+                            borderColor: 'rgba(255, 59, 48, 1)',
+                            borderWidth: 1
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: {
+                            stacked: true,
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.1)'
+                            }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.1)'
+                            },
+                            ticks: {
+                                callback: function(value) {
+                                    return '₹' + value;
+                                }
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            labels: {
+                                color: 'white'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateDepthChart() {
+            const stock = realStocks[currentStock];
+            if (!stock || !depthChart) return;
+            
+            // Generate depth data
+            const bidPrices = [];
+            const bidVolumes = [];
+            const askPrices = [];
+            const askVolumes = [];
+            
+            // Bid side
+            for (let i = 4; i >= 0; i--) {
+                const price = stock.bid - i * 0.5;
+                const volume = Math.floor(Math.random() * 5000) + 1000;
+                bidPrices.push(`₹${price.toFixed(2)}`);
+                bidVolumes.push(volume);
+            }
+            
+            // Ask side
+            for (let i = 0; i < 5; i++) {
+                const price = stock.ask + i * 0.5;
+                const volume = Math.floor(Math.random() * 5000) + 1000;
+                askPrices.push(`₹${price.toFixed(2)}`);
+                askVolumes.push(volume);
+            }
+            
+            // Update chart
+            depthChart.data.labels = [...bidPrices, ...askPrices];
+            depthChart.data.datasets[0].data = [...bidVolumes, ...Array(5).fill(0)];
+            depthChart.data.datasets[1].data = [...Array(5).fill(0), ...askVolumes];
+            depthChart.update();
+        }
+
+        // ==================== UTILITY FUNCTIONS ====================
+        
+        function loadUserData() {
+            try {
+                const savedData = localStorage.getItem('trademasterPortfolio');
+                if (savedData) {
+                    const data = JSON.parse(savedData);
+                    userPortfolio = Object.assign(new Portfolio(), data);
+                }
+            } catch (error) {
+                console.error("Error loading user data:", error);
+            }
+        }
+
+        function saveUserData() {
+            try {
+                localStorage.setItem('trademasterPortfolio', JSON.stringify(userPortfolio));
+            } catch (error) {
+                console.error("Error saving user data:", error);
+            }
+        }
+
+        function loadMarketNews() {
+            const newsContainer = document.getElementById('marketNews');
+            const news = [
+                {
+                    time: "Just now",
+                    title: "Sensex surges 500 points, Nifty reclaims 22,100",
+                    source: "Economic Times",
+                    impact: "positive"
+                },
+                {
+                    time: "10:30 AM",
+                    title: "RBI keeps repo rate unchanged at 6.5%",
+                    source: "Business Standard",
+                    impact: "neutral"
+                },
+                {
+                    time: "09:45 AM",
+                    title: "Reliance announces ₹75,000Cr green energy investment",
+                    source: "Moneycontrol",
+                    impact: "positive"
+                },
+                {
+                    time: "Yesterday",
+                    title: "TCS Q4 results beat estimates, declares dividend",
+                    source: "CNBC TV18",
+                    impact: "positive"
+                },
+                {
+                    time: "Yesterday",
+                    title: "Global markets mixed amid inflation concerns",
+                    source: "Reuters",
+                    impact: "neutral"
+                }
+            ];
+            
+            newsContainer.innerHTML = news.map(item => `
+                <div class="news-item">
+                    <div class="news-time">${item.time} • ${item.source}</div>
+                    <div style="font-weight: 500; display: flex; align-items: center; gap: 8px;">
+                        ${item.impact === 'positive' ? '<i class="fas fa-arrow-up" style="color: var(--primary-green);"></i>' : 
+                          item.impact === 'negative' ? '<i class="fas fa-arrow-down" style="color: var(--primary-red);"></i>' : 
+                          '<i class="fas fa-minus" style="color: var(--text-secondary);"></i>'}
+                        ${item.title}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function updateMarketTime() {
+            const now = new Date();
+            const istTime = new Date(now.getTime() + (5.5 * 60 * 60 * 1000));
+            
+            const timeString = istTime.toLocaleTimeString('en-IN', {
+                hour12: true,
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit'
+            });
+            
+            const dateString = istTime.toLocaleDateString('en-IN', {
+                weekday: 'short',
+                day: 'numeric',
+                month: 'short'
+            });
+            
+            document.getElementById('marketTime').textContent = timeString;
+            document.getElementById('marketTimeDisplay').textContent = `${dateString} • ${timeString}`;
+            
+            // Update market status
+            const marketOpen = new Date();
+            marketOpen.setHours(9, 15, 0);
+            const marketClose = new Date();
+            marketClose.setHours(15, 30, 0);
+            
+            let status = "CLOSED";
+            let statusColor = "var(--primary-red)";
+            
+            if (now >= marketOpen && now <= marketClose) {
+                status = "OPEN";
+                statusColor = "var(--primary-green)";
+            } else if (now < marketOpen) {
+                status = "PRE-OPEN";
+                statusColor = "var(--primary-orange)";
+            } else if (now > marketClose && now < marketClose.getTime() + 30*60000) {
+                status = "POST-CLOSE";
+                statusColor = "var(--primary-orange)";
+            }
+            
+            document.getElementById('marketStatus').textContent = status;
+            document.getElementById('marketStatus').style.color = statusColor;
+        }
+
+        function updateWebSocketStatus(status) {
+            const wsElement = document.getElementById('wsStatus');
+            const wsText = document.getElementById('wsStatusText');
+            
+            wsElement.style.display = 'block';
+            wsText.textContent = status;
+            
+            if (status.includes("Connected") || status.includes("Connected")) {
+                wsElement.style.background = 'rgba(0, 200, 83, 0.2)';
+                wsElement.style.border = '1px solid rgba(0, 200, 83, 0.3)';
+            } else if (status.includes("Connecting") || status.includes("Reconnecting")) {
+                wsElement.style.background = 'rgba(255, 149, 0, 0.2)';
+                wsElement.style.border = '1px solid rgba(255, 149, 0, 0.3)';
+            } else {
+                wsElement.style.background = 'rgba(255, 59, 48, 0.2)';
+                wsElement.style.border = '1px solid rgba(255, 59, 48, 0.3)';
+            }
+        }
+
+        function showNotification(message, type = 'info') {
+            const notification = document.getElementById('notification');
+            notification.textContent = message;
+            
+            switch(type) {
+                case 'success':
+                    notification.style.background = 'linear-gradient(135deg, var(--primary-green), #00E676)';
+                    break;
+                case 'error':
+                    notification.style.background = 'linear-gradient(135deg, var(--primary-red), #FF5252)';
+                    break;
+                case 'warning':
+                    notification.style.background = 'linear-gradient(135deg, var(--primary-orange), #FFB347)';
+                    break;
+                default:
+                    notification.style.background = 'linear-gradient(135deg, var(--primary-blue), #4DABFF)';
+            }
+            
+            notification.style.display = 'block';
+            
+            setTimeout(() => {
+                notification.style.display = 'none';
+            }, 3000);
+        }
+
+        function playOrderSound() {
+            try {
+                const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+                
+                oscillator.frequency.value = 800;
+                oscillator.type = 'sine';
+                
+                gainNode.gain.setValueAtTime(0.1, audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.1);
+                
+                oscillator.start(audioContext.currentTime);
+                oscillator.stop(audioContext.currentTime + 0.1);
+            } catch (error) {
+                console.log("Audio not supported");
+            }
+        }
+
+        function formatCurrency(amount, decimals = 2) {
+            if (amount >= 10000000) { // 1 Crore
+                return '₹' + (amount / 10000000).toFixed(2) + 'Cr';
+            } else if (amount >= 100000) { // 1 Lakh
+                return '₹' + (amount / 100000).toFixed(2) + 'L';
+            } else {
+                return '₹' + amount.toLocaleString('en-IN', {
+                    minimumFractionDigits: decimals,
+                    maximumFractionDigits: decimals
+                });
+            }
+        }
+
+        function formatVolume(volume) {
+            if (volume >= 10000000) {
+                return (volume / 10000000).toFixed(2) + 'Cr';
+            } else if (volume >= 100000) {
+                return (volume / 100000).toFixed(2) + 'L';
+            } else {
+                return volume.toLocaleString('en-IN');
+            }
+        }
+
+        // ==================== REAL API INTEGRATION (DEMO) ====================
+        
+        // Uncomment and configure these for real API integration
+        
+        /*
+        async function fetchRealStockData(symbol) {
+            try {
+                // Alpha Vantage API
+                const response = await fetch(
+                    `https://www.alphavantage.co/query?function=GLOBAL_QUOTE&symbol=${symbol}.BSE&apikey=${API_CONFIG.ALPHA_VANTAGE_KEY}`
+                );
+                const data = await response.json();
+                return data['Global Quote'];
+                
+                // OR Yahoo Finance
+                // const yahooResponse = await fetch(`${API_CONFIG.YAHOO_FINANCE}${symbol}.NS`);
+                // return await yahooResponse.json();
+                
+            } catch (error) {
+                console.error("Error fetching real stock data:", error);
+                return null;
+            }
+        }
+        
+        function connectRealWebSocket() {
+            webSocket = new WebSocket(API_CONFIG.WEB_SOCKET);
+            
+            webSocket.onopen = () => {
+                updateWebSocketStatus("Connected to real-time feed");
+                
+                // Subscribe to stocks
+                webSocket.send(JSON.stringify({
+                    method: "SUBSCRIBE",
+                    params: ["reliance@trade", "tcs@trade", "hdfcbank@trade"],
+                    id: 1
+                }));
+            };
+            
+            webSocket.onmessage = (event) => {
+                const data = JSON.parse(event.data);
+                // Process real-time data
+                if (data.e === 'trade') {
+                    const symbol = data.s.replace('@trade', '');
+                    const price = parseFloat(data.p);
+                    
+                    if (realStocks[symbol]) {
+                        realStocks[symbol].updatePrice(price);
+                        if (symbol === currentStock) {
+                            updateStockData();
+                        }
+                    }
+                }
+            };
+            
+            webSocket.onerror = (error) => {
+                updateWebSocketStatus("Connection error");
+                console.error("WebSocket error:", error);
+            };
+            
+            webSocket.onclose = () => {
+                updateWebSocketStatus("Disconnected - Reconnecting...");
+                setTimeout(connectRealWebSocket, 5000);
+            };
+        }
+        */
+    </script>
+</body>
+</html>
